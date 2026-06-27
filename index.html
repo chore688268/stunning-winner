@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>平行宇宙 · 商秀娥女士</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#030311;
+    font-family:"Microsoft YaHei",sans-serif;
+    color:#fff;
+}
+
+canvas{
+    position:fixed;
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+    z-index:0;
+}
+
+body{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+#app{
+    position:relative;
+    z-index:2;
+    width:min(92vw,720px);
+    padding:28px;
+    border-radius:28px;
+    background:rgba(8,10,30,.45);
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:
+        0 0 25px rgba(123,92,255,.45),
+        inset 0 0 20px rgba(255,255,255,.05);
+    text-align:center;
+    animation:floatCard 4s ease-in-out infinite;
+}
+
+h1{
+    font-size:32px;
+    color:#9ddcff;
+    text-shadow:0 0 15px #54cfff;
+    margin-bottom:10px;
+}
+
+.sub{
+    opacity:.8;
+    margin-bottom:24px;
+    font-size:18px;
+}
+
+.portal{
+    position:relative;
+    width:220px;
+    height:220px;
+    margin:20px auto;
+    border-radius:50%;
+    cursor: pointer;
+    background:
+        conic-gradient(
+            #7c5cff,
+            #37c9ff,
+            #ff53c7,
+            #7c5cff
+        );
+    animation:spin 10s linear infinite;
+    box-shadow:
+        0 0 30px #7c5cff,
+        0 0 70px rgba(124,92,255,.5);
+}
+
+.portal::before{
+    content:"";
+    position:absolute;
+    inset:18px;
+    border-radius:50%;
+    background:#030311;
+}
+
+.portal::after{
+    content:"";
+    position:absolute;
+    inset:48px;
+    border-radius:50%;
+    border:2px solid #6fdfff;
+    box-shadow:0 0 18px #6fdfff;
+    animation:pulse 2s ease-in-out infinite;
+}
+
+.portalGlow{
+    position:absolute;
+    inset:-12px;
+    border-radius:50%;
+    border:2px solid rgba(120,220,255,.35);
+    animation:spin 6s linear infinite reverse;
+}
+
+button{
+    margin-top:28px;
+    padding:16px 44px;
+    font-size:24px;
+    color:#fff;
+    border:none;
+    border-radius:50px;
+    cursor:pointer;
+    background:linear-gradient(90deg,#7c5cff,#00d4ff);
+    box-shadow:
+        0 0 20px #7c5cff,
+        0 0 40px rgba(0,212,255,.45);
+    transition:.25s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+button:active{
+    transform:scale(.96);
+}
+
+button:disabled{
+    background:#444;
+    box-shadow:none;
+    cursor:not-allowed;
+    opacity:0.6;
+}
+
+#screen{
+    margin-top:28px;
+    min-height:200px;
+    padding:20px;
+    border-radius:18px;
+    text-align:left;
+    font-size:16px;
+    line-height:1.7;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.12);
+    white-space:pre-wrap;
+    overflow:hidden;
+    position: relative;
+}
+
+.cursor{
+    display:inline-block;
+    width:10px;
+    height:20px;
+    background:#62e5ff;
+    animation:blink .8s infinite;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+
+@keyframes spin{
+    to{
+        transform:rotate(360deg);
+    }
+}
+
+@keyframes pulse{
+    0%,100%{
+        transform:scale(.95);
+        opacity:.5;
+    }
+    50%{
+        transform:scale(1.06);
+        opacity:1;
+    }
+}
+
+@keyframes blink{
+    50%{
+        opacity:0;
+    }
+}
+
+@keyframes floatCard{
+    0%,100%{
+        transform:translateY(0px);
+    }
+    50%{
+        transform:translateY(-6px);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="app">
+    <h1>平行宇宙身份同步系统</h1>
+    <div class="sub">欢迎回来，商秀娥女士。</div>
+
+    <div class="portal">
+        <div class="portalGlow"></div>
+    </div>
+
+    <button id="startBtn">开启传送</button>
+
+    <div id="screen"><span id="textBody">等待连接宇宙……</span><span class="cursor"></span></div>
+</div>
+
+<script>
+// --- 1. 画布与基础星群流星动效 ---
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+const stars = [];
+for(let i=0; i<180; i++){
+    stars.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*2+0.4,
+        a: Math.random(),
+        s: Math.random()*0.4+0.1
+    });
+}
+
+function drawStars(){
+    for(const star of stars){
+        star.y += star.s;
+        if(star.y > canvas.height){
+            star.y = 0;
+            star.x = Math.random()*canvas.width;
+        }
+        star.a += 0.02;
+        const alpha = 0.4 + Math.sin(star.a)*0.4;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.arc(star.x, star.y, star.r, 0, Math.PI*2);
+        ctx.fill();
+    }
+}
+
+const meteors = [];
+function spawnMeteor(){
+    meteors.push({
+        x: Math.random()*canvas.width - 200,
+        y: -60,
+        vx: 8 + Math.random()*5,
+        vy: 8 + Math.random()*5,
+        life: 0
+    });
+}
+setInterval(spawnMeteor, 2800);
+
+function drawMeteors(){
+    for(let i=meteors.length-1; i>=0; i--){
+        const m = meteors[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life++;
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(120,220,255,.9)";
+        ctx.lineWidth = 2;
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - 50, m.y - 50);
+        ctx.stroke();
+        if(m.life > 45){
+            meteors.splice(i,1);
+        }
+    }
+}
+
+// --- 2. 爆炸粒子流系统 ---
+const particles = [];
+function createParticles(x, y, rgbColor){
+    for(let i=0; i<40; i++){
+        particles.push({
+            x: x,
+            y: y,
+            vx: (Math.random()-0.5)*8,
+            vy: (Math.random()-0.5)*8,
+            size: Math.random()*5+2,
+            life: 60,
+            color: rgbColor
+        });
+    }
+}
+
+function drawParticles(){
+    for(let i=particles.length-1; i>=0; i--){
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        p.life--;
+        p.size *= 0.97;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${p.color},${p.life/60})`;
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+        if(p.life <= 0){
+            particles.splice(i,1);
+        }
+    }
+}
+
+// 全局动画心跳机制
+function animate(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawStars();
+    drawMeteors();
+    drawParticles();
+    requestAnimationFrame(animate);
+}
+animate();
+
+
+// --- 3. 稀有度与色彩映射逻辑（整合自您的新代码） ---
+const rarity = [
+    { name: "普通", rgb: "120,220,255", chance: 60 },
+    { name: "稀有", rgb: "0,255,170", chance: 25 },
+    { name: "史诗", rgb: "180,80,255", chance: 12 },
+    { name: "神话", rgb: "255,210,60", chance: 3 }
+];
+
+function getRarity(){
+    const r = Math.random()*100;
+    let total = 0;
+    for(const item of rarity){
+        total += item.chance;
+        if(r <= total){
+            return item;
+        }
+    }
+    return rarity[0];
+}
+
+/* 根据稀有度名称返回对应的精细HEX色值 */
+function rarityColor(name){
+    switch(name){
+        case "普通": return "#74d8ff";
+        case "稀有": return "#37ff9c";
+        case "史诗": return "#d06bff";
+        case "神话": return "#ffd84c";
+        default: return "#ffffff";
+    }
+}
+
+/* 神话级别独立判断 */
+function isMyth(name){
+    return name === "神话";
+}
+
+
+// --- 4. 极致视效：神话特写与屏幕碎裂闪光 ---
+function mythEffect(){
+    // 全局背景暗金激荡
+    document.body.animate([
+        { background: "#030311" },
+        { background: "#4d3900" },
+        { background: "#030311" }
+    ], {
+        duration: 1800
+    });
+
+    // 传送门史诗级扩大并疯狂回旋
+    const portal = document.querySelector(".portal");
+    portal.animate([
+        { transform: "scale(1)" },
+        { transform: "scale(1.15) rotate(180deg)" },
+        { transform: "scale(1) rotate(360deg)" }
+    ], {
+        duration: 1600
+    });
+}
+
+function screenFlash(){
+    const flash = document.createElement("div");
+    flash.style.position = "fixed";
+    flash.style.left = "0";
+    flash.style.top = "0";
+    flash.style.width = "100%";
+    flash.style.height = "100%";
+    flash.style.pointerEvents = "none";
+    flash.style.background = "rgba(255,255,255,.18)";
+    flash.style.zIndex = "999";
+    flash.style.opacity = "1";
+    document.body.appendChild(flash);
+    
+    flash.animate([
+        { opacity: 1 },
+        { opacity: 0 }
+    ], { duration: 450 });
+    
+    setTimeout(() => { flash.remove(); }, 450);
+}
+
+
+// --- 5. 缓存历史记录模块（整合自您的新代码） ---
+const historyList = [];
+
+function addHistory(text){
+    historyList.unshift(text);
+    if(historyList.length > 10){
+        historyList.pop();
+    }
+}
+
+function showHistory(){
+    console.log("最近身份：");
+    historyList.forEach((v, i) => {
+        console.log((i + 1) + "、" + v);
+    });
+}
+
+
+// --- 6. 60个超凡平行宇宙身份库 ---
+const identities = [
+    "报告：在第89号宇宙，商秀娥女士拒绝了马斯克的火箭邀请，选择回家看电视。",
+    "报告：在第404号宇宙，商秀娥女士担任宇宙环保局局长。",
+    "报告：在第10086号宇宙，商秀娥女士跳广场舞时领悟了反重力。",
+    "报告：商秀娥女士一句话平息银河战争。",
+    "报告：商秀娥女士发明了会唱歌的饺子。",
+    "报告：商秀娥女士成为木星广场舞冠军。",
+    "报告：商秀娥女士担任银河特级大厨。",
+    "报告：商秀娥女士发明自动包饺子机器人。",
+    "报告：商秀娥女士担任南天门水果店老板。",
+    "报告：商秀娥女士成为银河快乐传播大使。",
+    "报告：商秀娥女士担任银河奶茶标准制定委员会主席。",
+    "报告：商秀娥女士在第520号宇宙发明了不会掉馅的包子。",
+    "报告：商秀娥女士成为宇宙笑声研究中心主任。",
+    "报告：商秀娥女士成功教会恐龙跳广场舞。",
+    "报告：商秀娥女士获得银河终身贡献勋章。",
+    "报告：商秀娥女士担任银河植物园首席园艺师。",
+    "报告：商秀娥女士发明了自动削苹果飞船。",
+    "报告：商秀娥女士一句话让火星四季如春。",
+    "报告：商秀娥女士成为银河系最佳邻里调解员。",
+    "报告：商秀娥女士担任宇宙饺子文化推广大使。",
+    "报告：商秀娥女士成功修复了银河彩虹发生器。",
+    "报告：商秀娥女士获得宇宙五星家庭奖。",
+    "报告：商秀娥女士发明了永不堵车的时空电梯。",
+    "报告：商秀娥女士担任银河笑话协会会长。",
+    "报告：商秀娥女士成功驯服了一条会唱歌的龙。",
+    "报告：商秀娥女士成为木星第一烘焙大师。",
+    "报告：商秀娥女士担任银河幸福值统计局局长。",
+    "报告：商秀娥女士让黑洞学会了礼貌。",
+    "报告：商秀娥女士获得宇宙最暖心人物奖。",
+    "报告：商秀娥女士成为太阳系年度最佳发明家。",
+    "报告：商秀娥女士担任银河灯谜协会主席。",
+    "报告：商秀娥女士发明了会讲笑话的扫地机器人。",
+    "报告：商秀娥女士成功把月球改造成花园。",
+    "报告：商秀娥女士成为银河第一养生专家。",
+    "报告：商秀娥女士担任宇宙早餐联盟荣誉主席。",
+    "报告：商秀娥女士成功举办了第一届银河饺子节。",
+    "报告：商秀娥女士发明了反重力菜篮子。",
+    "报告：商秀娥女士成为银河文明推广形象大使。",
+    "报告：商秀娥女士一句话让陨石排队飞行。",
+    "报告：商秀娥女士担任宇宙家庭幸福学院院长。",
+    "报告：商秀娥女士发明了自动叠衣服光波。",
+    "报告：商秀娥女士成为银河五星厨艺导师。",
+    "报告：商秀娥女士担任宇宙年夜饭总策划。",
+    "报告：商秀娥女士成功举办银河春节联欢晚会。",
+    "报告：商秀娥女士获得宇宙最受欢迎奶奶预备奖。",
+    "报告：商秀娥女士发明了永远热乎的豆浆。",
+    "报告：商秀娥女士成为银河好心情传播官。",
+    "报告：商秀娥女士担任宇宙开心研究院院长。",
+    "报告：商秀娥女士成功让外星人爱上中国菜。",
+    "报告：商秀娥女士获得银河终身欢乐勋章。",
+    "报告：商秀娥女士成为银河好运管理中心主任。",
+    "报告：商秀娥女士担任宇宙星光花园设计师。",
+    "报告：商秀娥女士发明了会唱歌的雨伞。",
+    "报告：商秀娥女士成功把彩虹做成了滑梯。",
+    "报告：商秀娥女士成为银河儿童故事讲述大师。",
+    "报告：商秀娥女士担任宇宙梦想银行董事长。",
+    "报告：商秀娥女士发明了永远不会坏的电风扇。",
+    "报告：商秀娥女士成为银河幸运锦鲤代言人。",
+    "报告：商秀娥女士成功让彗星排成了爱心图案。",
+    "报告：神级身份：商秀娥女士荣获『全宇宙最幸福妈妈』称号，所有平行宇宙同步鼓掌三分钟。"
+];
+
+
+// --- 7. 系统核心控制逻辑调度 ---
+const screen = document.getElementById("screen");
+const textBody = document.getElementById("textBody");
+const btn = document.getElementById("startBtn");
+const portal = document.querySelector(".portal");
+let typewriterTimer = null;
+
+function typeWriter(text, rarityObj){
+    textBody.innerHTML = "";
+    let i = 0;
+    if(typewriterTimer) clearInterval(typewriterTimer);
+    
+    // 获取绚丽的十六进制颜色
+    const hexColor = rarityColor(rarityObj.name);
+    
+    typewriterTimer = setInterval(() => {
+        textBody.innerHTML += text.charAt(i);
+        i++;
+        if(i >= text.length){
+            clearInterval(typewriterTimer);
+            // 完美使用精细颜色控制器进行前端排版染色
+            textBody.innerHTML += `\n\n[ 同步级别：<span style="color:${hexColor}; font-weight:bold; text-shadow: 0 0 12px ${hexColor}">★ ${rarityObj.name} ★</span> ]`;
+            textBody.innerHTML += "\n\n✅ 同步完成";
+            btn.disabled = false;
+        }
+    }, 35);
+}
+
+function playSound(){
+    try {
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.frequency.value = 180;
+        osc.type = "sawtooth";
+        gain.gain.value = 0.08;
+        osc.start();
+        osc.frequency.exponentialRampToValueAtTime(900, audio.currentTime + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.35);
+        osc.stop(audio.currentTime + 0.35);
+    } catch(e) {}
+}
+
+/* 点按开启传送 */
+btn.onclick = (e) => {
+    btn.disabled = true;
+    playSound();
+    screenFlash(); // 高能闪光
+    
+    let currentRarity = getRarity();
+    let randomIndex = Math.floor(Math.random() * identities.length);
+    let pickedIdentity = identities[randomIndex];
+    
+    // 强制把最后一个终极温暖文案绑定为“神话”级
+    if (randomIndex === identities.length - 1) {
+        currentRarity = rarity[3];
+    }
+    
+    // 触发神话级超级扭曲动效
+    if (isMyth(currentRarity.name)) {
+        mythEffect();
+    }
+    
+    // 爆发出对应的粒子效果
+    createParticles(e.clientX, e.clientY, currentRarity.rgb);
+    
+    const id = Math.floor(Math.random() * 99999);
+    
+    // 写入历史并控制台打印
+    addHistory(`[第${id}号宇宙 - ${currentRarity.name}] ${pickedIdentity}`);
+    showHistory();
+    
+    typeWriter(
+        "████ SYSTEM ONLINE\n\n" +
+        "正在连接第 " + id + " 号宇宙……\n\n" +
+        pickedIdentity,
+        currentRarity
+    );
+    
+    if(navigator.vibrate){
+        navigator.vibrate(120);
+    }
+};
+
+/* 点击传送门爆发出蓝色量子能量块 */
+portal.addEventListener("click", e => {
+    const rect = portal.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    createParticles(x, y, "120,220,255");
+});
+</script>
+
+</body>
+</html>
